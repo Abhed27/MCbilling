@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>McBilling | POS Terminal</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --red: #DA291C;
+            --yellow: #FFC72C;
+            --dark: #1a1a1a;
+            --sidebar-bg: #1e1e2e;
+            --card-bg: #ffffff;
+            --bg: #f0f2f5;
+            --text-muted: #888;
+            --border: #eaeaea;
+            --green: #27ae60;
+            --shadow: 0 4px 20px rgba(0,0,0,0.08);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: var(--bg);
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* ── TOP BAR ── */
+        .topbar {
+            background: var(--dark);
+            color: white;
+            padding: 0 24px;
+            height: 56px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-shrink: 0;
+            border-bottom: 3px solid var(--yellow);
+            z-index: 100;
+        }
+        .topbar-brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .topbar-brand img { height: 38px; object-fit: contain; }
+        .topbar-brand span { font-size: 18px; font-weight: 800; color: var(--yellow); }
+        .topbar-right {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            font-size: 13px;
+            color: #aaa;
+        }
+        .topbar-right .clock { font-weight: 600; color: white; }
+        .logout-btn {
+            background: #333;
+            color: #ccc;
+            border: none;
+            padding: 7px 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-family: inherit;
+            font-size: 13px;
+            transition: background 0.2s;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+        }
+        .logout-btn:hover { background: var(--red); color: white; }
+        .dash-btn {
+            background: var(--yellow);
+            color: var(--dark);
+            border: none;
+            padding: 7px 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: 700;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            transition: background 0.2s, transform 0.15s;
+        }
+        .dash-btn:hover { background: #e6a800; transform: translateY(-1px); }
+
+        /* ── MAIN LAYOUT ── */
+        .main {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        /* ── LEFT: MENU PANEL ── */
+        .menu-panel {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            padding: 20px;
+            gap: 16px;
+        }
+
+        /* Category tabs */
+        .cat-tabs {
+            display: flex;
+            gap: 10px;
+            flex-shrink: 0;
+        }
+        .cat-tab {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 20px;
+            border-radius: 50px;
+            border: 2px solid var(--border);
+            background: white;
+            cursor: pointer;
+            font-family: inherit;
+            font-size: 14px;
+            font-weight: 600;
+            color: #555;
+            transition: all 0.2s ease;
+            white-space: nowrap;
+        }
+        .cat-tab .icon { font-size: 18px; }
+        .cat-tab:hover { border-color: var(--yellow); color: var(--dark); }
+        .cat-tab.active {
+            background: var(--red);
+            border-color: var(--red);
+            color: white;
+            box-shadow: 0 4px 14px rgba(218,41,28,0.35);
+        }
+
+        /* Section header */
+        .section-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-shrink: 0;
+        }
+        .section-header h2 {
+            font-size: 20px;
+            font-weight: 800;
+            color: var(--dark);
+        }
+        .section-header .count {
+            background: var(--yellow);
+            color: var(--dark);
+            font-size: 12px;
+            font-weight: 700;
+            padding: 2px 10px;
+            border-radius: 20px;
+        }
+
+        /* Menu grid */
+        .menu-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+            gap: 16px;
+            overflow-y: auto;
+            padding-right: 4px;
+        }
+        .menu-grid::-webkit-scrollbar { width: 5px; }
+        .menu-grid::-webkit-scrollbar-track { background: transparent; }
+        .menu-grid::-webkit-scrollbar-thumb { background: #ddd; border-radius: 5px; }
+
+        .menu-card {
+            background: white;
+            border-radius: 18px;
+            overflow: hidden;
+            box-shadow: var(--shadow);
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            border: 2px solid transparent;
+            display: flex;
+            flex-direction: column;
+        }
+        .menu-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 28px rgba(0,0,0,0.12);
+            border-color: var(--yellow);
+        }
+        .menu-card:active { transform: scale(0.97); }
+
+        .card-img {
+            width: 100%;
+            height: 140px;
+            object-fit: cover;
+            background: #f8f8f8;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 72px;
+        }
+        .card-img img { width: 100%; height: 100%; object-fit: cover; }
+
+        .card-body {
+            padding: 14px;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+        .card-name {
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--dark);
+            line-height: 1.3;
+            margin-bottom: 4px;
+        }
+        .card-desc {
+            font-size: 11px;
+            color: var(--text-muted);
+            margin-bottom: 10px;
+        }
+        .card-footer {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .card-price {
+            font-size: 16px;
+            font-weight: 800;
+            color: var(--red);
+        }
+        .card-price span { font-size: 11px; font-weight: 500; color: #aaa; }
+        .add-btn {
+            background: var(--red);
+            color: white;
+            border: none;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            font-size: 20px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            line-height: 1;
+            transition: background 0.2s, transform 0.15s;
+            font-family: inherit;
+        }
+        .add-btn:hover { background: #c22519; transform: scale(1.1); }
+        .add-btn:active { transform: scale(0.9); }
+
+        /* ── RIGHT: ORDER SIDEBAR ── */
+        .order-sidebar {
+            width: 340px;
+            background: var(--sidebar-bg);
+            display: flex;
+            flex-direction: column;
+            flex-shrink: 0;
+            border-left: 1px solid #2d2d40;
+        }
+
+        .sidebar-header {
+            padding: 20px 20px 16px;
+            border-bottom: 1px solid #2d2d40;
+            flex-shrink: 0;
+        }
+        .sidebar-header h3 {
+            color: white;
+            font-size: 17px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .badge {
+            background: var(--red);
+            color: white;
+            font-size: 11px;
+            font-weight: 700;
+            padding: 2px 8px;
+            border-radius: 12px;
+            min-width: 22px;
+            text-align: center;
+        }
+        .order-id {
+            font-size: 11px;
+            color: #555;
+            margin-top: 4px;
+        }
+
+        /* Cart items */
+        .cart-items {
+            flex: 1;
+            overflow-y: auto;
+            padding: 12px 16px;
+        }
+        .cart-items::-webkit-scrollbar { width: 4px; }
+        .cart-items::-webkit-scrollbar-thumb { background: #333; border-radius: 4px; }
+
+        .cart-empty {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            color: #444;
+            text-align: center;
+            gap: 10px;
+        }
+        .cart-empty .empty-icon { font-size: 52px; }
+        .cart-empty p { font-size: 13px; }
+
+        .cart-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 0;
+            border-bottom: 1px solid #2a2a3a;
+            animation: slideIn 0.2s ease;
+        }
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(20px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        .cart-item-img {
+            width: 44px;
+            height: 44px;
+            border-radius: 10px;
+            object-fit: cover;
+            background: #2d2d40;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+            flex-shrink: 0;
+        }
+        .cart-item-img img { width: 100%; height: 100%; border-radius: 10px; object-fit: cover; }
+
+        .cart-item-info { flex: 1; min-width: 0; }
+        .cart-item-name {
+            color: white;
+            font-size: 13px;
+            font-weight: 600;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .cart-item-price { color: var(--yellow); font-size: 12px; font-weight: 600; }
+
+        .qty-ctrl {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+        .qty-btn {
+            background: #2d2d40;
+            border: none;
+            color: white;
+            width: 26px;
+            height: 26px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.15s;
+            font-family: inherit;
+        }
+        .qty-btn:hover { background: var(--red); }
+        .qty-num {
+            color: white;
+            font-size: 14px;
+            font-weight: 700;
+            min-width: 20px;
+            text-align: center;
+        }
+
+        /* Order summary */
+        .order-summary {
+            padding: 16px;
+            border-top: 1px solid #2d2d40;
+            flex-shrink: 0;
+        }
+        .summary-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 13px;
+            color: #888;
+            margin-bottom: 8px;
+        }
+        .summary-row.total {
+            font-size: 20px;
+            font-weight: 800;
+            color: white;
+            margin-top: 12px;
+            padding-top: 12px;
+            border-top: 1px solid #2d2d40;
+            margin-bottom: 16px;
+        }
+        .summary-row.total span:last-child { color: var(--yellow); }
+
+        .checkout-btn {
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(135deg, var(--yellow), #e6a800);
+            color: var(--dark);
+            border: none;
+            border-radius: 14px;
+            font-size: 16px;
+            font-weight: 800;
+            cursor: pointer;
+            font-family: inherit;
+            transition: all 0.2s;
+            box-shadow: 0 6px 20px rgba(255,199,44,0.3);
+            letter-spacing: 0.3px;
+        }
+        .checkout-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 28px rgba(255,199,44,0.45);
+        }
+        .checkout-btn:disabled {
+            background: #2d2d40;
+            color: #555;
+            cursor: not-allowed;
+            box-shadow: none;
+            transform: none;
+        }
+        .clear-btn {
+            width: 100%;
+            padding: 10px;
+            background: transparent;
+            color: #555;
+            border: 1px solid #2d2d40;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            font-family: inherit;
+            margin-top: 8px;
+            transition: all 0.2s;
+        }
+        .clear-btn:hover { border-color: var(--red); color: var(--red); }
+
+        /* Hidden form */
+        #checkoutForm { display: none; }
+
+        /* Toast notification */
+        .toast {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%) translateY(20px);
+            background: var(--dark);
+            color: white;
+            padding: 12px 22px;
+            border-radius: 50px;
+            font-size: 13px;
+            font-weight: 600;
+            border-left: 4px solid var(--yellow);
+            opacity: 0;
+            transition: all 0.3s ease;
+            pointer-events: none;
+            white-space: nowrap;
+            z-index: 9999;
+        }
+        .toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+    </style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="topbar">
+    <div class="topbar-brand">
+        <img src="logo.png" alt="McBilling">
+        <span>McBilling POS</span>
+    </div>
+    <div class="topbar-right">
+        <span id="clockDisplay" class="clock"></span>
+        <a href="dashboard.jsp" class="dash-btn">📊 Dashboard</a>
+        <a href="users.jsp" class="dash-btn" style="background:#2d2d40; color:#FFC72C;">👥 Users</a>
+        <button class="logout-btn" onclick="location.href='login.html'">⎋ Logout</button>
+    </div>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+
+    <!-- MENU PANEL -->
+    <div class="menu-panel">
+
+        <!-- Category Tabs -->
+        <div class="cat-tabs" id="catTabs">
+            <button class="cat-tab active" data-cat="burgers" onclick="switchCat(this)">
+                <span class="icon">🍔</span> Burgers
+            </button>
+            <button class="cat-tab" data-cat="pizza" onclick="switchCat(this)">
+                <span class="icon">🍕</span> Pizza
+            </button>
+            <button class="cat-tab" data-cat="beverages" onclick="switchCat(this)">
+                <span class="icon">🥤</span> Beverages
+            </button>
+            <button class="cat-tab" data-cat="desserts" onclick="switchCat(this)">
+                <span class="icon">🍦</span> Desserts
+            </button>
+            <button class="cat-tab" data-cat="sides" onclick="switchCat(this)">
+                <span class="icon">🍟</span> Sides
+            </button>
+        </div>
+
+        <!-- Section Header -->
+        <div class="section-header">
+            <h2 id="sectionTitle">🍔 Burgers</h2>
+            <span class="count" id="sectionCount">6 items</span>
+        </div>
+
+        <!-- Menu Grid -->
+        <div class="menu-grid" id="menuGrid"></div>
+    </div>
+
+    <!-- ORDER SIDEBAR -->
+    <div class="order-sidebar">
+        <div class="sidebar-header">
+            <h3>🧾 Current Order <span class="badge" id="cartCount">0</span></h3>
+            <div class="order-id" id="orderIdLabel"></div>
+        </div>
+
+        <div class="cart-items" id="cartItems">
+            <div class="cart-empty" id="cartEmpty">
+                <span class="empty-icon">🛒</span>
+                <p>No items yet.<br>Tap a menu item to add!</p>
+            </div>
+        </div>
+
+        <div class="order-summary">
+            <div class="summary-row">
+                <span>Subtotal</span>
+                <span id="subtotal">Rs. 0</span>
+            </div>
+            <div class="summary-row">
+                <span>Tax (5%)</span>
+                <span id="taxAmount">Rs. 0</span>
+            </div>
+            <div class="summary-row total">
+                <span>TOTAL</span>
+                <span id="grandTotal">Rs. 0</span>
+            </div>
+            <button class="checkout-btn" id="checkoutBtn" onclick="checkout()" disabled>
+                ✅ Place Order
+            </button>
+            <button class="clear-btn" onclick="clearCart()">🗑 Clear Order</button>
+        </div>
+    </div>
+</div>
+
+<!-- Hidden form for submitting to bill.jsp -->
+<form id="checkoutForm" action="bill.jsp" method="post">
+    <input type="hidden" name="orderData" id="orderDataInput">
+    <input type="hidden" name="grandTotal" id="grandTotalInput">
+</form>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+    // ── MENU DATA ──
+    const menu = {
+        burgers: [
+            { id: 'b1', name: 'Classic Cheeseburger', desc: 'Beef patty, cheddar, lettuce, tomato', price: 199, img: 'burger_classic.png', emoji: '🍔' },
+            { id: 'b2', name: 'Spicy Chicken Crunch', desc: 'Crispy chicken, jalapeños, hot sauce', price: 219, img: 'burger_spicy.png', emoji: '🌶️' },
+            { id: 'b3', name: 'Double Smash Burger', desc: 'Double patty, secret sauce, pickles', price: 279, img: null, emoji: '🍔' },
+            { id: 'b4', name: 'Veggie Delight', desc: 'Aloo tikki, mint chutney, onions', price: 149, img: null, emoji: '🥗' },
+            { id: 'b5', name: 'BBQ Bacon Stack', desc: 'Bacon strips, BBQ glaze, coleslaw', price: 299, img: null, emoji: '🥓' },
+            { id: 'b6', name: 'Mushroom Swiss', desc: 'Sautéed mushrooms, Swiss cheese', price: 249, img: null, emoji: '🍄' },
+        ],
+        pizza: [
+            { id: 'p1', name: 'Pepperoni Feast', desc: 'Extra cheese, loaded pepperoni slices', price: 349, img: 'pizza_pepperoni.png', emoji: '🍕' },
+            { id: 'p2', name: 'Margherita Classic', desc: 'Fresh basil, mozzarella, tomato base', price: 299, img: null, emoji: '🍕' },
+            { id: 'p3', name: 'BBQ Chicken Pizza', desc: 'Grilled chicken, BBQ sauce, bell peppers', price: 379, img: null, emoji: '🍕' },
+            { id: 'p4', name: 'Veggie Supreme', desc: 'Corn, capsicum, olives, onion', price: 329, img: null, emoji: '🥦' },
+            { id: 'p5', name: 'Paneer Tikka Pizza', desc: 'Paneer, tikka masala sauce, coriander', price: 359, img: null, emoji: '🧀' },
+        ],
+        beverages: [
+            { id: 'v1', name: 'Classic Cola', desc: 'Chilled Coca-Cola, large cup with ice', price: 89, img: null, emoji: '🥤' },
+            { id: 'v2', name: 'Mango Smoothie', desc: 'Fresh mango blend, no added sugar', price: 129, img: null, emoji: '🥭' },
+            { id: 'v3', name: 'Iced Coffee', desc: 'Cold brew with milk & caramel drizzle', price: 149, img: null, emoji: '☕' },
+            { id: 'v4', name: 'Lemon Mint Cooler', desc: 'Fresh lemon, mint, soda water', price: 99, img: null, emoji: '🍋' },
+            { id: 'v5', name: 'Strawberry Shake', desc: 'Thick milkshake with real strawberries', price: 169, img: null, emoji: '🍓' },
+            { id: 'v6', name: 'Water Bottle', desc: 'Chilled mineral water 500ml', price: 30, img: null, emoji: '💧' },
+        ],
+        desserts: [
+            { id: 'd1', name: 'Soft Serve Cone', desc: 'Vanilla swirl with chocolate drizzle', price: 69, img: null, emoji: '🍦' },
+            { id: 'd2', name: 'Chocolate Brownie', desc: 'Warm fudge brownie with ice cream', price: 149, img: null, emoji: '🍫' },
+            { id: 'd3', name: 'Apple Pie Pocket', desc: 'Crispy pastry, cinnamon apple filling', price: 99, img: null, emoji: '🥧' },
+            { id: 'd4', name: 'Oreo McFlurry', desc: 'Crushed Oreo swirled in vanilla ice cream', price: 119, img: null, emoji: '🍨' },
+        ],
+        sides: [
+            { id: 's1', name: 'Classic Fries', desc: 'Golden crispy salted fries, large', price: 99, img: null, emoji: '🍟' },
+            { id: 's2', name: 'Loaded Fries', desc: 'Cheese sauce, jalapeños, sour cream', price: 149, img: null, emoji: '🧀' },
+            { id: 's3', name: 'Onion Rings', desc: 'Beer-battered crispy onion rings', price: 119, img: null, emoji: '⭕' },
+            { id: 's4', name: 'Nuggets x6', desc: 'Crispy chicken nuggets, 6 pieces', price: 139, img: null, emoji: '🍗' },
+            { id: 's5', name: 'Coleslaw', desc: 'Creamy homestyle coleslaw', price: 59, img: null, emoji: '🥗' },
+        ],
+    };
+
+    const catInfo = {
+        burgers:   { label: '🍔 Burgers' },
+        pizza:     { label: '🍕 Pizza' },
+        beverages: { label: '🥤 Beverages' },
+        desserts:  { label: '🍦 Desserts' },
+        sides:     { label: '🍟 Sides' },
+    };
+
+    let cart = [];
+    let currentCat = 'burgers';
+    let orderCounter = Math.floor(Math.random() * 9000) + 1000;
+
+    // ── RENDER MENU ──
+    function renderMenu(cat) {
+        const grid = document.getElementById('menuGrid');
+        const items = menu[cat];
+        document.getElementById('sectionTitle').textContent = catInfo[cat].label;
+        document.getElementById('sectionCount').textContent = items.length + ' items';
+        grid.innerHTML = '';
+
+        items.forEach(item => {
+            const card = document.createElement('div');
+            card.className = 'menu-card';
+            card.onclick = () => addToCart(item);
+
+            const imgContent = item.img
+                ? `<img src="${item.img}" alt="${item.name}" onerror="this.parentElement.innerHTML='${item.emoji}'">`
+                : item.emoji;
+
+            card.innerHTML = `
+                <div class="card-img">${item.img ? `<img src="${item.img}" alt="${item.name}" onerror="this.parentElement.innerHTML='${item.emoji}'">` : item.emoji}</div>
+                <div class="card-body">
+                    <div>
+                        <div class="card-name">${item.name}</div>
+                        <div class="card-desc">${item.desc}</div>
+                    </div>
+                    <div class="card-footer">
+                        <div class="card-price">Rs. ${item.price} <span>/ pc</span></div>
+                        <button class="add-btn" onclick="event.stopPropagation(); addToCart(item_${item.id.replace('-','')})" title="Add to order">+</button>
+                    </div>
+                </div>
+            `;
+            // Store item ref on add button
+            card.querySelector('.add-btn').onclick = (e) => { e.stopPropagation(); addToCart(item); };
+            grid.appendChild(card);
+        });
+    }
+
+    // ── SWITCH CATEGORY ──
+    function switchCat(btn) {
+        document.querySelectorAll('.cat-tab').forEach(t => t.classList.remove('active'));
+        btn.classList.add('active');
+        currentCat = btn.dataset.cat;
+        renderMenu(currentCat);
+    }
+
+    // ── CART LOGIC ──
+    function addToCart(item) {
+        const existing = cart.find(c => c.id === item.id);
+        if (existing) {
+            existing.qty++;
+        } else {
+            cart.push({ ...item, qty: 1 });
+        }
+        renderCart();
+        showToast(`✅ ${item.name} added!`);
+    }
+
+    function changeQty(id, delta) {
+        const idx = cart.findIndex(c => c.id === id);
+        if (idx === -1) return;
+        cart[idx].qty += delta;
+        if (cart[idx].qty <= 0) cart.splice(idx, 1);
+        renderCart();
+    }
+
+    function clearCart() {
+        cart = [];
+        renderCart();
+        showToast('🗑 Order cleared');
+    }
+
+    function renderCart() {
+        const container = document.getElementById('cartItems');
+        const empty = document.getElementById('cartEmpty');
+        const countBadge = document.getElementById('cartCount');
+        const checkoutBtn = document.getElementById('checkoutBtn');
+
+        const totalItems = cart.reduce((s, c) => s + c.qty, 0);
+        countBadge.textContent = totalItems;
+        checkoutBtn.disabled = cart.length === 0;
+
+        if (cart.length === 0) {
+            container.innerHTML = '';
+            container.appendChild(Object.assign(document.createElement('div'), {
+                className: 'cart-empty',
+                innerHTML: '<span class="empty-icon">🛒</span><p>No items yet.<br>Tap a menu item to add!</p>'
+            }));
+            updateTotals(0);
+            return;
+        }
+
+        container.innerHTML = '';
+        cart.forEach(item => {
+            const row = document.createElement('div');
+            row.className = 'cart-item';
+
+            const imgEl = item.img
+                ? `<div class="cart-item-img"><img src="${item.img}" alt="${item.name}"></div>`
+                : `<div class="cart-item-img">${item.emoji}</div>`;
+
+            row.innerHTML = `
+                ${imgEl}
+                <div class="cart-item-info">
+                    <div class="cart-item-name">${item.name}</div>
+                    <div class="cart-item-price">Rs. ${item.price} × ${item.qty} = Rs. ${item.price * item.qty}</div>
+                </div>
+                <div class="qty-ctrl">
+                    <button class="qty-btn" onclick="changeQty('${item.id}', -1)">−</button>
+                    <span class="qty-num">${item.qty}</span>
+                    <button class="qty-btn" onclick="changeQty('${item.id}', 1)">+</button>
+                </div>
+            `;
+            container.appendChild(row);
+        });
+
+        const subtotal = cart.reduce((s, c) => s + c.price * c.qty, 0);
+        updateTotals(subtotal);
+    }
+
+    function updateTotals(subtotal) {
+        const tax = Math.round(subtotal * 0.05);
+        const grand = subtotal + tax;
+        document.getElementById('subtotal').textContent = 'Rs. ' + subtotal;
+        document.getElementById('taxAmount').textContent = 'Rs. ' + tax;
+        document.getElementById('grandTotal').textContent = 'Rs. ' + grand;
+    }
+
+    // ── CHECKOUT ──
+    function checkout() {
+        if (cart.length === 0) return;
+        const subtotal = cart.reduce((s, c) => s + c.price * c.qty, 0);
+        const tax = Math.round(subtotal * 0.05);
+        const grand = subtotal + tax;
+
+        document.getElementById('orderDataInput').value = JSON.stringify(cart);
+        document.getElementById('grandTotalInput').value = grand;
+        document.getElementById('checkoutForm').submit();
+    }
+
+    // ── TOAST ──
+    function showToast(msg) {
+        const t = document.getElementById('toast');
+        t.textContent = msg;
+        t.classList.add('show');
+        setTimeout(() => t.classList.remove('show'), 2000);
+    }
+
+    // ── CLOCK ──
+    function updateClock() {
+        const now = new Date();
+        document.getElementById('clockDisplay').textContent =
+            now.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+
+    // ── ORDER ID ──
+    document.getElementById('orderIdLabel').textContent = 'Order #' + orderCounter;
+
+    // ── INIT ──
+    renderMenu('burgers');
+</script>
+</body>
+</html>

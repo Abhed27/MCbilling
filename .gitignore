@@ -1,0 +1,27 @@
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# IDE / Editor
+.idea/
+.vscode/
+*.iml
+*.iws
+*.ipr
+
+# Java compiled classes
+*.class
+*.jar
+!mysql-connector-java-8.0.28.jar
+!json-20240303.jar
+
+# Logs
+*.log
+logs/
+
+# Docker volumes / local data
+mysql-data/
+
+# Node (if any)
+node_modules/
